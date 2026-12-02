@@ -1,0 +1,41 @@
+{
+  "schema": "gis-ai-go.okf-plus-core03-successor-profile.v1",
+  "status": "candidate",
+  "okfVersion": "0.3",
+  "profile": "https://chris-page-gov.github.io/gis-ai-go/okf-plus/profile/v1",
+  "conformsTo": "https://github.com/open-knowledge-format/open-knowledge-format/blob/527e81aff55992be21507e97004286789126f88c/SPEC.md",
+  "historicalAuthoring": {
+    "coreVersion": "0.2",
+    "sourceRoot": "okf-plus/",
+    "sourceRecords": "okf-plus/records/**/*.md",
+    "retention": "Retain the existing Core 0.2 authored source, profile and public projection unchanged as historical evidence."
+  },
+  "successorProduction": {
+    "sourceContract": "okf-plus/okf.semantic.json",
+    "builder": "scripts/okf_plus/build.py",
+    "markdownProjection": "scripts/okf_plus/project_core03_markdown.py",
+    "bundleOutput": "artifacts/okf-plus/bundle/",
+    "markdownOutput": "outside-source-checkout/core03-markdown/",
+    "claim": "The successor is a deterministic Core 0.3 projection of the retained Core 0.2 authoring root; this file does not declare a separate Core 0.3 authored corpus."
+  },
+  "preservation": {
+    "recordIdentity": "Preserve every source @id and source record path.",
+    "recordSemantics": "Preserve all source metadata fields other than the documented generated-actor migration and its x-gis-ai-go-legacy-generated extension.",
+    "markdownBody": "Preserve every Markdown body byte-for-byte.",
+    "rightsAndProvenance": "Preserve rights, source citations, source identifiers, temporal evidence, limitations and graph assertions without inference.",
+    "humanReview": "Do not infer a person, verification event or human-reviewed status from automated projection."
+  },
+  "promotionConditions": [
+    "Add a supported Core 0.3 authoring workflow that validates new authored records without relabelling or overwriting the retained Core 0.2 source.",
+    "Pass full-corpus source, rights, identity, semantic graph and Reader-consumer parity checks for the exact revision before describing Core 0.3 authored records as authoritative."
+  ],
+  "limitations": [
+    "A passing local projection is not upstream format registration, installed Ask OKF admission or live-provider authorisation.",
+    "Metadata coverage and source-specific temporal evidence remain bounded by the retained source inventory."
+  ],
+  "mode": "generated-projection",
+  "authoritative": false,
+  "authoringStatus": "no-separate-core03-authored-corpus",
+  "sourceCoreVersion": "0.2",
+  "outputCoreVersion": "0.3"
+}

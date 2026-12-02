@@ -50,6 +50,20 @@ borrow an HTTP response hash. An agent's source review is not independent human
 acceptance. Captured contacts, account fields, secrets and licensed feature or
 statistical payloads are excluded from public records.
 
+## Core 0.3 successor profile and promotion boundary
+
+The authored okf-plus/ source remains Core 0.2. The versioned
+[Core 0.3 successor profile contract](profile/core03-successor.json) describes
+the separate deterministic projection and the exact changes it permits. It
+retains the historical source root and shared project profile IRI; it does not
+claim that the projected Markdown is a separately authored Core 0.3 corpus.
+
+A Core 0.3 authored record can become authoritative only after a supported
+Core 0.3 authoring path validates it independently of the retained Core 0.2
+root, and the exact revision passes full source, rights, identity, graph and
+Reader-consumer parity review. Until then, new authored concepts remain in the
+declared Core 0.2 source workflow and are projected by the reviewed migration.
+
 ## Core 0.3 projection actor migration
 
 Reader relationship citations bind their source hashes to the exact retained
