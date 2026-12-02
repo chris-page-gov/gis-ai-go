@@ -22,5 +22,8 @@
   "limitations": [
     "Metadata discovery does not authorise provider invocation.",
     "Coverage and temporal evidence remain source-specific."
-  ]
+  ],
+  "historicalAuthoringCoreVersion": "0.2",
+  "successorProfileContract": "profile/core03-successor.json",
+  "successorAuthoringStatus": "projection-only-no-separate-core03-authored-corpus"
 }

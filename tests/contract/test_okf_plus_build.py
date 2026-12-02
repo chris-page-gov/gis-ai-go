@@ -373,6 +373,34 @@ class OkfPlusBuildTests(unittest.TestCase):
         with mock.patch.object(BUILD, "ROOT", root):
             BUILD.validate_record(row, path, {"okf-plus/source/synthetic.json": snapshot})
 
+    def test_core03_successor_contract_keeps_historical_authoring_explicit(self):
+        contract = json.loads((ROOT / "okf-plus/profile/core03-successor.json").read_text())
+        semantic = json.loads((ROOT / "okf-plus/okf.semantic.json").read_text())
+        self.assertEqual(contract["mode"], "generated-projection")
+        self.assertFalse(contract["authoritative"])
+        self.assertEqual(contract["authoringStatus"], "no-separate-core03-authored-corpus")
+        self.assertEqual(contract["sourceCoreVersion"], "0.2")
+        self.assertEqual(contract["outputCoreVersion"], "0.3")
+        self.assertEqual(contract["conformsTo"],
+                         "https://github.com/open-knowledge-format/open-knowledge-format/blob/527e81aff55992be21507e97004286789126f88c/SPEC.md")
+        self.assertEqual(contract["historicalAuthoring"]["coreVersion"], "0.2")
+        self.assertEqual(contract["historicalAuthoring"]["sourceRoot"], "okf-plus/")
+        self.assertEqual(contract["historicalAuthoring"]["sourceRecords"], "okf-plus/records/**/*.md")
+        self.assertEqual(contract["successorProduction"]["sourceContract"], "okf-plus/okf.semantic.json")
+        self.assertEqual(contract["successorProduction"]["builder"], "scripts/okf_plus/build.py")
+        self.assertEqual(contract["successorProduction"]["markdownProjection"],
+                         "scripts/okf_plus/project_core03_markdown.py")
+        self.assertEqual(contract["successorProduction"]["bundleOutput"], "artifacts/okf-plus/bundle/")
+        self.assertEqual(contract["promotionConditions"], [
+            "Add a supported Core 0.3 authoring workflow that validates new authored records without relabelling or overwriting the retained Core 0.2 source.",
+            "Pass full-corpus source, rights, identity, semantic graph and Reader-consumer parity checks for the exact revision before describing Core 0.3 authored records as authoritative."
+        ])
+        self.assertEqual(semantic["okfVersion"], "0.2")
+        self.assertEqual(semantic["historicalAuthoringCoreVersion"], "0.2")
+        self.assertEqual(semantic["successorProfileContract"], "profile/core03-successor.json")
+        self.assertEqual(semantic["successorAuthoringStatus"],
+                         "projection-only-no-separate-core03-authored-corpus")
+
     def test_core03_generation_migration_is_attribution_preserving_and_fail_closed(self):
         producer = {"generated": {"by": "gis-ai-go OKF+ source producer"}}
         projected = BUILD.migrate_generated(copy.deepcopy(producer))
