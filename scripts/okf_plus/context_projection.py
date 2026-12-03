@@ -262,7 +262,10 @@ def project(search, bundle, *, base_url, captured_at, representatives=2, allow_l
         source_counts.update(item['status'] for item in reviews)
         if reviews:
             source_reviews.append({'id': row['id'], 'sources': reviews})
-        unresolved = [item for item in reviews if item['status'] in {'failed-http', 'incomplete-binding'}]
+        unresolved = [
+            {**item, 'reason': 'No complete captured HTTP-response binding; original source object retained in whole text.'}
+            for item in reviews if item['status'] in {'failed-http', 'incomplete-binding'}
+        ]
         if unresolved:
             source_omissions.append({'id': row['id'], 'omissions': unresolved})
         if row['type'] in ('Concept', 'SourceFamily'):
