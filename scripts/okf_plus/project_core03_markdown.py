@@ -13,6 +13,7 @@ import shutil
 import tempfile
 
 import build
+import core03_authoring
 import model
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -23,8 +24,8 @@ def sha(raw: bytes) -> str:
     return hashlib.sha256(raw).hexdigest()
 
 
-def project_record_text(source_text: str) -> tuple[str, dict | None]:
-    """Change only generation metadata in one source Markdown file."""
+def project_record_text(source_text: str, *, migrate_legacy: bool = True) -> tuple[str, dict | None]:
+    """Project legacy Core 0.2 actors; retain native Core 0.3 authored text."""
     if not source_text.startswith("---\n"):
         return source_text, None
     parts = source_text.split("\n---\n", 1)
@@ -33,7 +34,7 @@ def project_record_text(source_text: str) -> tuple[str, dict | None]:
     row = model.load_json(parts[0][4:])
     if not isinstance(row, dict) or not isinstance(row.get("type"), str) or not row["type"].strip():
         return source_text, row if isinstance(row, dict) else None
-    projected = build.migrate_generated(row.copy())
+    projected = build.migrate_generated(row.copy()) if migrate_legacy else row.copy()
     body = parts[1]
     rendered = "---\n" + json.dumps(projected, ensure_ascii=False, indent=2, allow_nan=False)
     return rendered + "\n---\n" + body, projected
@@ -45,8 +46,8 @@ def _bundle_binding(bundle: Path) -> dict:
     lock = model.load_json((bundle / "source-lock.json").read_text(encoding="utf-8"))
     if descriptor.get("okf_version") != "0.3":
         raise ValueError("Generated Explorer descriptor does not declare Core 0.3")
-    if coverage.get("recordCount") != 30876:
-        raise ValueError("Unexpected retained record denominator")
+    if type(coverage.get("recordCount")) is not int or coverage["recordCount"] < 1:
+        raise ValueError("Generated bundle has no valid record denominator")
     if lock.get("revision") != coverage.get("revision"):
         raise ValueError("Bundle source lock and coverage revisions differ")
     if lock.get("sha256") != coverage.get("inputDigest"):
@@ -94,14 +95,20 @@ def project(root: Path, bundle: Path, output: Path) -> dict:
         id_inventory = hashlib.sha256()
         actor_counts = Counter()
         source_bytes = projected_bytes = record_count = markdown_files = 0
-        source_records = sorted((root / "okf-plus/records").rglob("*.md"))
+        _core03_index, native_records = core03_authoring.load_root(root)
+        source_records = [(path, False) for path in sorted((root / "okf-plus/records").rglob("*.md"))]
+        source_records.extend((path, True) for path in native_records)
         identities: set[str] = set()
-        for source_path in source_records:
-            relative = source_path.relative_to(root / "okf-plus")
-            build.source_path(root, relative)
+        native_core03_count = 0
+        for source_path, native_core03 in source_records:
+            relative = (Path("records/core03") / source_path.relative_to(root / "okf-plus-core03/records")
+                        if native_core03 else source_path.relative_to(root / "okf-plus"))
+            build.source_path(root, source_path.relative_to(root))
             source_raw = source_path.read_bytes()
             source_text = source_raw.decode("utf-8")
-            projected_text, projected_row = project_record_text(source_text)
+            projected_text, projected_row = project_record_text(source_text, migrate_legacy=not native_core03)
+            if native_core03:
+                native_core03_count += 1
             target = stage / relative
             projected_raw = projected_text.encode("utf-8")
             if projected_row is not None and isinstance(projected_row.get("type"), str):
@@ -149,8 +156,10 @@ def project(root: Path, bundle: Path, output: Path) -> dict:
             "status": "draft",
             "generated": {"by": "process:gis-ai-go-okf-plus-core03-markdown-projection"},
             "sources": [
-                {"resource": "https://github.com/chris-page-gov/gis-ai-go/blob/b064a93f0675f157a93a0a8845c3c0aa8396c307/okf-plus/index.md",
+                {"resource": f"https://github.com/chris-page-gov/gis-ai-go/blob/{binding['revision']}/okf-plus/index.md",
                  "title": "Retained Core 0.2 source root"},
+                {"resource": f"https://github.com/chris-page-gov/gis-ai-go/blob/{binding['revision']}/okf-plus-core03/index.md",
+                 "title": "Native Core 0.3 authoring root"},
                 {"resource": "../bundle/okf.json", "title": "Generated Core 0.3 bundle descriptor"}
             ],
             "dcterms:conformsTo": {"@id": "https://github.com/open-knowledge-format/open-knowledge-format/blob/527e81aff55992be21507e97004286789126f88c/SPEC.md"}
@@ -165,9 +174,9 @@ def project(root: Path, bundle: Path, output: Path) -> dict:
         _write_markdown(stage / "schemas/record.schema.json",
                         (root / "okf-plus/schemas/record.schema.json").read_bytes())
         readme = ("# OS and ONS OKF+ Core 0.3 projection\n\n"
-                  "This generated Markdown projection is separate from its retained Core 0.2 sources. "
+                  "This generated Reader root combines projected Core 0.2 records with native authored Core 0.3 records. "
                   "Record bodies, identities, source bindings and graph fields are preserved. "
-                  "Only the documented `generated` actor mapping changes.\n\n"
+                  "Only Core 0.2 generated actor metadata receives the documented migration.\n\n"
                   "The matching machine bundle, descriptor and entrypoints are in "
                   "[the sibling bundle output](../bundle/okf.json). Its source lock binds the exact "
                   "producer inputs and revision. This candidate is local and does not establish "
@@ -177,9 +186,11 @@ def project(root: Path, bundle: Path, output: Path) -> dict:
             raise ValueError("Markdown projection and generated bundle record counts differ")
         manifest = {
             "schema": "gis-ai-go.okf-plus-core03-markdown-projection.v1",
-            "sourceCoreVersion": "0.2", "projectionCoreVersion": "0.3",
+            "sourceCoreVersion": "0.2", "nativeCoreVersion": "0.3",
+            "projectionCoreVersion": "0.3",
             "sourceRevision": binding["revision"], "inputDigest": binding["inputDigest"],
-            "recordCount": record_count, "markdownFileCount": markdown_files,
+            "recordCount": record_count, "nativeCore03RecordCount": native_core03_count,
+            "markdownFileCount": markdown_files,
             "identityCount": len(identities), "identityInventorySha256": id_inventory.hexdigest(),
             "sourceInventorySha256": source_inventory.hexdigest(),
             "projectionInventorySha256": projected_inventory.hexdigest(),

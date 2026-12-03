@@ -17,9 +17,11 @@ from urllib.parse import parse_qsl, unquote, urlsplit
 from jsonschema import Draft202012Validator
 
 try:
+    from .core03_authoring import source_artifact_for_route
     from .context_projection import canonical, sha
     from .model import PREFIXES, load_json
 except ImportError:
+    from core03_authoring import source_artifact_for_route
     from context_projection import canonical, sha
     from model import PREFIXES, load_json
 
@@ -148,7 +150,7 @@ def validate_relationships(relationships, routes=None, semantic=None):
                 raise ValueError('Relationship governance differs from its retained source record')
         for evidence in row['evidence']:
             _iri(evidence['url'], 'evidence')
-            if (evidence['source_artifact'] != 'okf-plus/' + row['source']
+            if (evidence['source_artifact'] != source_artifact_for_route(row['source'])
                     or evidence['source_sha256'] != row['provenance']['source_record_sha256']
                     or _predicate(evidence['source_field']) != row['predicate']):
                 raise ValueError('Relationship evidence refers to a different source field or record')
@@ -176,7 +178,7 @@ def _references(parent):
 
 
 def _evidence(row, parent, key, pointer, value, revision):
-    source_artifact = 'okf-plus/' + row['route']
+    source_artifact = source_artifact_for_route(row['route'])
     url = ('https://github.com/chris-page-gov/gis-ai-go/blob/' + revision + '/' + source_artifact
            if revision else row['id'])
     return {

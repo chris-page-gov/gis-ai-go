@@ -27,6 +27,11 @@ def fixture(root):
                  'docs/implementation/OKF-220_TEST.md'):
         path = root / name; path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text('# Synthetic metadata\n')
+    native_source = ROOT / 'okf-plus-core03'
+    for path in native_source.rglob('*.md'):
+        target = root / path.relative_to(ROOT)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(path.read_bytes())
     private = root / 'artifacts/okf-plus/capture/private.body'
     private.parent.mkdir(parents=True); private.write_text('Private evidence must be excluded.\n')
     question_path = root / 'okf-plus/evaluation/questions.json'
@@ -106,7 +111,10 @@ class OkfPlusExportTests(unittest.TestCase):
                 path = output / receipt['archive']['path']
                 manifest = EXPORT.verify_archive(path)
                 self.assertEqual(manifest['generatedStatus'], 'not-included')
-                self.assertNotIn('artifacts/okf-plus/capture/private.body', [x['path'] for x in manifest['files']])
+                paths = {item['path'] for item in manifest['files']}
+                self.assertNotIn('artifacts/okf-plus/capture/private.body', paths)
+                self.assertIn('okf-plus-core03/index.md', paths)
+                self.assertIn('okf-plus-core03/records/geospatial-concepts/bng-wgs84-coordinate-encoding.md', paths)
                 self.assertEqual(EXPORT.sha(path.read_bytes()), receipt['archive']['sha256'])
                 with tarfile.open(path) as source:
                     for member in source:

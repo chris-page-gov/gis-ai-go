@@ -294,13 +294,13 @@ class CiImpactPlanTests(unittest.TestCase):
         self.assertTrue(sibling["force_full"])
 
     def test_okf_plus_inventory_has_explicit_full_shadow_assurance(self) -> None:
-        for relative in (
-            "README.md", "context.jsonld", "records/os-ngd/collection.md",
-            "source-snapshots/os-ngd.json", "profile/record.schema.json",
-            "vendor/okf-explorer/engine.mjs", "evaluation/questions.json",
-            "future-config.json",
+        for path in (
+            "okf-plus/README.md", "okf-plus/context.jsonld", "okf-plus/records/os-ngd/collection.md",
+            "okf-plus/source-snapshots/os-ngd.json", "okf-plus/profile/record.schema.json",
+            "okf-plus/vendor/okf-explorer/engine.mjs", "okf-plus/evaluation/questions.json",
+            "okf-plus/future-config.json", "okf-plus-core03/index.md",
+            "okf-plus-core03/records/geospatial-concepts/example.md",
         ):
-            path = f"okf-plus/{relative}"
             with self.subTest(path=path):
                 plan = self.plan(path)
                 self.assertEqual(plan["unmatched_paths"], [])

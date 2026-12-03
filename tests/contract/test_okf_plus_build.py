@@ -20,6 +20,9 @@ import model
 import harvest
 import import_sources
 import freeze_locators
+import core03_authoring
+from context_projection import project as context_project
+from explorer_projection import locked_retained_record_reader, project as explorer_project
 
 SPEC = importlib.util.spec_from_file_location("okf_plus_build_assurance", ROOT / "scripts/okf_plus/build.py")
 assert SPEC and SPEC.loader
@@ -39,8 +42,23 @@ SCHEMA_NAMES = ("record.schema.json", "source-snapshot.schema.json", "search-ind
 
 
 def fixture(root: Path, *, include_schemas: bool = True):
+    core03 = root / "okf-plus-core03"
+    core03.mkdir(parents=True, exist_ok=True)
+    (core03 / "README.md").write_text("Synthetic Core 0.3 authoring fixture.\\n")
+    index = {
+        "okf_version": "0.3", "@context": model.CONTEXT,
+        "@id": model.BASE + "core03/catalogue", "@type": ["dcat:Catalog"],
+        "type": "Knowledge Bundle", "title": "Synthetic Core 0.3 source",
+        "description": "A source-only synthetic authoring root.",
+        "status": "draft", "sources": [{"resource": SOURCE_URL}],
+        "dcterms:conformsTo": {"@id": core03_authoring.CORE03_SPEC},
+    }
+    model.write_markdown(core03 / "index.md", index, "# Synthetic Core 0.3 source\\n")
     # Minimal fixtures use the same contracts as ordinary builds. An incomplete
     # schema tree is created only when a negative test requests it explicitly.
+    context_path = root / "okf-plus/context.jsonld"
+    context_path.parent.mkdir(parents=True, exist_ok=True)
+    context_path.write_bytes(model.canonical({"@context": model.CTX}))
     if include_schemas:
         schema_directory = root / "okf-plus/schemas"
         schema_directory.mkdir(parents=True)
@@ -376,9 +394,11 @@ class OkfPlusBuildTests(unittest.TestCase):
     def test_core03_successor_contract_keeps_historical_authoring_explicit(self):
         contract = json.loads((ROOT / "okf-plus/profile/core03-successor.json").read_text())
         semantic = json.loads((ROOT / "okf-plus/okf.semantic.json").read_text())
-        self.assertEqual(contract["mode"], "generated-projection")
+        self.assertEqual(contract["mode"], "mixed-version-source-and-projection")
         self.assertFalse(contract["authoritative"])
-        self.assertEqual(contract["authoringStatus"], "no-separate-core03-authored-corpus")
+        self.assertEqual(contract["authoringStatus"], "supported-for-new-core03-records")
+        self.assertEqual(contract["authoringRoot"], "okf-plus-core03/")
+        self.assertEqual(contract["nativeAuthoringRecords"], "okf-plus-core03/records/**/*.md")
         self.assertEqual(contract["sourceCoreVersion"], "0.2")
         self.assertEqual(contract["outputCoreVersion"], "0.3")
         self.assertEqual(contract["conformsTo"],
@@ -386,20 +406,132 @@ class OkfPlusBuildTests(unittest.TestCase):
         self.assertEqual(contract["historicalAuthoring"]["coreVersion"], "0.2")
         self.assertEqual(contract["historicalAuthoring"]["sourceRoot"], "okf-plus/")
         self.assertEqual(contract["historicalAuthoring"]["sourceRecords"], "okf-plus/records/**/*.md")
-        self.assertEqual(contract["successorProduction"]["sourceContract"], "okf-plus/okf.semantic.json")
+        self.assertEqual(contract["successorProduction"]["sourceContract"], "okf-plus-core03/index.md")
         self.assertEqual(contract["successorProduction"]["builder"], "scripts/okf_plus/build.py")
         self.assertEqual(contract["successorProduction"]["markdownProjection"],
                          "scripts/okf_plus/project_core03_markdown.py")
         self.assertEqual(contract["successorProduction"]["bundleOutput"], "artifacts/okf-plus/bundle/")
         self.assertEqual(contract["promotionConditions"], [
-            "Add a supported Core 0.3 authoring workflow that validates new authored records without relabelling or overwriting the retained Core 0.2 source.",
-            "Pass full-corpus source, rights, identity, semantic graph and Reader-consumer parity checks for the exact revision before describing Core 0.3 authored records as authoritative."
+            "Run full-corpus source, rights, identity, semantic graph and Reader-consumer parity checks for the exact revision before publication."
         ])
         self.assertEqual(semantic["okfVersion"], "0.2")
         self.assertEqual(semantic["historicalAuthoringCoreVersion"], "0.2")
         self.assertEqual(semantic["successorProfileContract"], "profile/core03-successor.json")
-        self.assertEqual(semantic["successorAuthoringStatus"],
-                         "projection-only-no-separate-core03-authored-corpus")
+        self.assertEqual(semantic["successorAuthoringStatus"], "supported-for-new-core03-records")
+        self.assertIn("okf-plus-core03/records/**/*.md", semantic["successorAuthoringInputs"])
+
+    def test_core03_authoring_root_and_reader_source_routes_fail_closed(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            fixture(root)
+            index_path = root / "okf-plus-core03/index.md"
+            index, body = model.read_markdown(index_path)
+            index["okf_version"] = "0.2"
+            model.write_markdown(index_path, index, body)
+            with self.assertRaisesRegex(ValueError, "declare okf_version 0.3"):
+                core03_authoring.load_root(root)
+
+            index["okf_version"] = "0.3"
+            model.write_markdown(index_path, index, body)
+            self.assertEqual(core03_authoring.load_root(root)[1], [])
+            for route in ("/records/core03/a.md", "records/core03/../a.md", "outside/a.md"):
+                with self.subTest(route=route), self.assertRaises(ValueError):
+                    core03_authoring.source_artifact_for_route(route)
+
+    def test_core03_native_authoring_builds_with_rights_and_reader_graph_parity(self):
+        with tempfile.TemporaryDirectory() as directory, tempfile.TemporaryDirectory() as projected:
+            root = Path(directory)
+            historical, _path, snapshot = fixture(root)
+            historical_raw = (root / "okf-plus/records/synthetic/one.md").read_bytes()
+            native = {"id": "native-2", "title": "Native Core 0.3 concept"}
+            snapshot["records"].append(native)
+            snapshot["coverage"]["retrievedUnique"] = 2
+            snapshot["coverage"]["reportedTotal"] = 2
+            source_path = root / "okf-plus/source/synthetic.json"
+            source_path.write_bytes(model.canonical(snapshot))
+            locator_path = root / "okf-plus/source/locator-index.json"
+            locators = model.load_json(locator_path.read_text())
+            locators["families"]["synthetic"]["native-2"] = {
+                "url": SOURCE_URL, "retrievedAt": CAPTURE_TIME, "sha256": "a" * 64,
+                "pointer": "/items/1", "status": "exact-native-id-match",
+            }
+            locator_path.write_bytes(model.canonical(locators))
+            source = {
+                "resource": SOURCE_URL, "retrievedAt": CAPTURE_TIME,
+                "responseSha256": "a" * 64, "sourcePointer": "/items/1",
+                "normalisedSource": "okf-plus/source/synthetic.json",
+                "normalisedPointer": "/records/1",
+                "normalisedRecordSha256": model.digest(native),
+                "sourcePointerStatus": "exact-native-id-match",
+                "evidenceKind": "captured-public-metadata",
+            }
+            authored = model.record("synthetic", "native-2", native["title"],
+                                    "Native Core 0.3 authored concept.",
+                                    "https://example.org/native-2", source)
+            authored["generated"] = {"by": "agent:synthetic-core03-author"}
+            authored["skos:related"] = [{"@id": historical["@id"]}]
+            native_path = root / "okf-plus-core03/records/concepts/native-2.md"
+            model.write_markdown(native_path, authored, "# Native Core 0.3 concept\\n")
+            native_bytes = native_path.read_bytes()
+
+            bundle_path = root / "generated"
+            coverage = BUILD.build(root, bundle_path, REVISION)
+            bundle = model.load_json((bundle_path / "okf-bundle.json").read_text())
+            graph = model.load_json((bundle_path / "okf-bundle.jsonld").read_text())
+            search = model.load_json((bundle_path / "search-index.json").read_text())
+            self.assertEqual(coverage["recordCount"], 2)
+            self.assertEqual(bundle["okf_version"], "0.3")
+            self.assertEqual(len(graph["@graph"]), 2)
+            self.assertEqual((root / "okf-plus/records/synthetic/one.md").read_bytes(), historical_raw)
+            projected_native = next(row for row in bundle["records"] if row["@id"] == authored["@id"])
+            self.assertEqual(projected_native["generated"], authored["generated"])
+            self.assertEqual(projected_native["rights"], authored["rights"])
+            self.assertFalse(projected_native["rights"]["executionAdmitted"])
+            native_search = next(row for row in search["records"] if row["id"] == authored["@id"])
+            self.assertEqual(native_search["route"], "records/core03/concepts/native-2.md")
+
+            markdown_path = Path(projected) / "core03-markdown"
+            projection = PROJECTION.project(root, bundle_path, markdown_path)
+            self.assertEqual(projection["recordCount"], 2)
+            self.assertEqual(projection["nativeCore03RecordCount"], 1)
+            markdown_row, markdown_body = model.read_markdown(markdown_path / "records/core03/concepts/native-2.md")
+            self.assertEqual(markdown_row, authored)
+            self.assertEqual(markdown_body, '\n# Native Core 0.3 concept\\n\n')
+            self.assertEqual(native_path.read_bytes(), native_bytes)
+
+            context, context_report = context_project(
+                search, bundle, base_url="https://example.test/context/", captured_at=CAPTURE_TIME)
+            self.assertEqual(context_report["wholeCorpus"]["inputRecords"], 2)
+            self.assertEqual(context_report["wholeCorpus"]["omittedRecordIds"], [])
+            lock = model.load_json((bundle_path / "source-lock.json").read_text())
+            retained = locked_retained_record_reader(root, lock, bundle)
+            reader, reader_report = explorer_project(
+                search, bundle, context, captured_at=CAPTURE_TIME, retained_record=retained)
+            descriptor = model.load_json(reader["okf-explorer.json"].decode())
+            self.assertEqual(descriptor["counts"]["records"], 2)
+            self.assertEqual(descriptor["counts"]["relationships"], 1)
+            relationship = model.load_json(reader["relationships/00000.json"].decode())[0]
+            self.assertEqual(relationship["source"], "records/core03/concepts/native-2.md")
+            self.assertEqual(relationship["evidence"][0]["source_artifact"],
+                             "okf-plus-core03/records/concepts/native-2.md")
+            self.assertEqual(relationship["rights"]["inherited_record_rights"], authored["rights"])
+            self.assertTrue(relationship["rights"]["no_rights_expansion"])
+            self.assertEqual(reader_report["discovery"]["relationships"], 1)
+
+            invalid_output = root / "invalid-core03-output"
+            denied_rights = copy.deepcopy(authored)
+            denied_rights["rights"]["executionAdmitted"] = True
+            model.write_markdown(native_path, denied_rights, "# Invalid rights\n")
+            with self.assertRaisesRegex(ValueError, "Metadata cannot activate execution"):
+                BUILD.build(root, invalid_output, REVISION)
+            self.assertFalse(invalid_output.exists())
+
+            duplicate = copy.deepcopy(authored)
+            duplicate["@id"] = historical["@id"]
+            model.write_markdown(native_path, duplicate, "# Duplicate identity\n")
+            with self.assertRaisesRegex(ValueError, "Duplicate semantic identity"):
+                BUILD.build(root, invalid_output, REVISION)
+            self.assertFalse(invalid_output.exists())
 
     def test_core03_generation_migration_is_attribution_preserving_and_fail_closed(self):
         producer = {"generated": {"by": "gis-ai-go OKF+ source producer"}}
@@ -665,7 +797,7 @@ class OkfPlusBuildTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 BUILD.build(root, output, REVISION)
             self.assertEqual((output / "keep.txt").read_text(), "Keep this user file.")
-            for candidate in (root, root / "okf-plus", root / "okf-plus/records"):
+            for candidate in (root, root / "okf-plus", root / "okf-plus/records", root / "okf-plus-core03"):
                 with self.subTest(candidate=candidate), self.assertRaises(ValueError):
                     BUILD.build(root, candidate, REVISION)
 

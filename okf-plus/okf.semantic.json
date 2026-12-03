@@ -17,7 +17,7 @@
   ],
   "buildCommand": "python3 scripts/okf_plus/build.py",
   "importCommand": "python3 scripts/okf_plus/import_sources.py",
-  "sourceBoundary": "Capture snapshots retain factual public metadata; the explicit importer produces reviewable Markdown/YAML-LD against Core 0.2. The offline builder emits a separate Core 0.3 projection. Changes to imported records must be made in the mapping or a separately authored concept, not silently overwritten by a refresh. Core 0.3 projection maps only the explicit automated source-producer label to process:gis-ai-go-okf-plus-source-producer. Unattributed authored generator labels are retained verbatim under x-gis-ai-go-legacy-generated and omitted from generated.by; this does not claim human review.",
+  "sourceBoundary": "Capture snapshots and imported Markdown remain in the Core 0.2 historical authoring root. New authored Core 0.3 Markdown belongs in the separate okf-plus-core03 root. The offline builder merges both roots, applying only the documented actor migration to Core 0.2 records; it includes Core 0.3 records directly and rejects duplicate identities/routes or invalid rights. Source/import workflows never overwrite the Core 0.3 root.",
   "consumerBoundary": "Additive GIS profile; canonical Bundle Wiki and installed Ask OKF conformance are not claimed.",
   "limitations": [
     "Metadata discovery does not authorise provider invocation.",
@@ -25,5 +25,10 @@
   ],
   "historicalAuthoringCoreVersion": "0.2",
   "successorProfileContract": "profile/core03-successor.json",
-  "successorAuthoringStatus": "projection-only-no-separate-core03-authored-corpus"
+  "successorAuthoringStatus": "supported-for-new-core03-records",
+  "successorAuthoringInputs": [
+    "okf-plus-core03/index.md",
+    "okf-plus-core03/README.md",
+    "okf-plus-core03/records/**/*.md"
+  ]
 }

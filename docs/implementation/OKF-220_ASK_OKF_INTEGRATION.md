@@ -4,6 +4,34 @@ Reviewed on 2 October 2026. Status: additive local producer and pinned-engine
 contract tests implemented; hosted publication and installed Ask OKF admission
 remain separate.
 
+## GIS source binding and context assessment on 3 December 2026
+
+The offline build records a disposition for each retained source object.
+Citations and browser observations retain their original fields without a
+successful HTTP-response hash. A failed request or a partly bound HTTP response
+remains an unresolved binding. The projection keeps every complete normalised
+record in the context corpus and only adds HTTP provenance for captured bytes.
+
+The previous report grouped 199 source objects in 162 records as missing HTTP
+bindings. The review identified 192 citation-only objects, five browser
+observations and two failed HTTP bindings. Both failures refer to the same
+Nomis `NM_45_1` TIME code list. The published definition still identifies the
+dataset and code list. The JSON time route returned HTTP 500 and the XML route
+returned an unparseable partial body with HTTP 200. Complete time coverage
+remains unknown. [Nomis API documentation](https://www.nomisweb.co.uk/api/v01/dataset)
+
+The offline verification now runs K37 to K40 verbatim against the pinned
+whole-corpus context engine. The machine report records each selected record,
+its selected text hash, the presence of specified evidence and the engine’s
+sufficiency decision. These four cases have their own assessment, outside the
+36-case lexical retrieval score. The control for catalogue coverage uses the
+[declared source-family inventory](../../okf-plus/profile/source-families.json)
+and rejects any inference of global completeness from retrieved counts alone.
+
+[ONS postcode product methods](https://www.ons.gov.uk/methodology/geography/geographicalproducts/postcodeproducts) ·
+[Ordnance Survey coordinate reference systems](https://docs.os.uk/osngd/getting-started/os-ngd-fundamentals/coordinate-reference-systems)
+
+
 ## Intended result and supported contracts
 
 [`context_projection.py`](../../scripts/okf_plus/context_projection.py) converts

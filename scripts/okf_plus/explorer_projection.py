@@ -18,6 +18,7 @@ import unicodedata
 
 try:
     from .build import migrate_generated, source_path
+    from .core03_authoring import source_artifact_for_route
     from .context_projection import _validate_pair, canonical, sha, token_bucket
     from .model import digest, load_json, parse_markdown, safe_reference
     from .explorer_facets import FACET_DEFINITIONS, facet_values, presentation_facets
@@ -25,6 +26,7 @@ try:
     from .explorer_resources import project_resources
 except ImportError:
     from build import migrate_generated, source_path
+    from core03_authoring import source_artifact_for_route
     from context_projection import _validate_pair, canonical, sha, token_bucket
     from model import digest, load_json, parse_markdown, safe_reference
     from explorer_facets import FACET_DEFINITIONS, facet_values, presentation_facets
@@ -390,13 +392,14 @@ def locked_retained_record_reader(root, lock, bundle):
         raise ValueError('Duplicate path in the retained source lock')
 
     def load_record(route, projected):
-        relative = 'okf-plus/' + route
+        relative = source_artifact_for_route(route)
         path = source_path(root, relative)
         raw = path.read_bytes()
         if checksums.get(relative) != sha(raw):
             raise ValueError('Retained relationship source bytes differ from the input lock')
         authored, _ = parse_markdown(raw.decode('utf-8'), relative)
-        if migrate_generated(deepcopy(authored)) != projected:
+        expected = authored if relative.startswith('okf-plus-core03/') else migrate_generated(deepcopy(authored))
+        if expected != projected:
             raise ValueError('Projected relationship metadata differs from the retained source mapping')
         return authored
 
@@ -431,10 +434,10 @@ def project(search, bundle, context, *, captured_at, retained_record=None):
             **record_resources[row['id']],
             'record_type': row['type'], 'tags': row['tags'],
             'narrative': {'title': row['title'], 'body': row['text'],
-                          'source_url': 'https://github.com/chris-page-gov/gis-ai-go/blob/' + bundle['revision'] + '/okf-plus/' + row['route']},
+                          'source_url': 'https://github.com/chris-page-gov/gis-ai-go/blob/' + bundle['revision'] + '/' + source_artifact_for_route(row['route'])},
             'url': row['resource'], 'source_api_url': row['resource'],
             'provenance': {'sources': deepcopy(row['sources']), 'source_revision': bundle['revision'],
-                           'source_file': 'okf-plus/' + row['route']},
+                           'source_file': source_artifact_for_route(row['route'])},
             'okf_plus': {'schema': 'gis-ai-go.okf-plus-record-context.v1', 'record_id': row['id'],
                          'source_revision': bundle['revision'], 'metadata': deepcopy(parent)}})
     chunks = []; buckets = {f'{number:02x}': {} for number in range(256)}

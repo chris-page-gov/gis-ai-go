@@ -50,19 +50,20 @@ borrow an HTTP response hash. An agent's source review is not independent human
 acceptance. Captured contacts, account fields, secrets and licensed feature or
 statistical payloads are excluded from public records.
 
-## Core 0.3 successor profile and promotion boundary
+## Core 0.3 authoring and successor profile
 
-The authored okf-plus/ source remains Core 0.2. The versioned
-[Core 0.3 successor profile contract](profile/core03-successor.json) describes
-the separate deterministic projection and the exact changes it permits. It
-retains the historical source root and shared project profile IRI; it does not
-claim that the projected Markdown is a separately authored Core 0.3 corpus.
+The existing okf-plus/ source and importer remain Core 0.2. New authored
+Core 0.3 records use the separate [okf-plus-core03/](../okf-plus-core03/README.md)
+source root. The versioned [Core 0.3 successor profile contract](profile/core03-successor.json)
+binds both roots, the Core 0.2 actor migration and the shared GIS profile.
 
-A Core 0.3 authored record can become authoritative only after a supported
-Core 0.3 authoring path validates it independently of the retained Core 0.2
-root, and the exact revision passes full source, rights, identity, graph and
-Reader-consumer parity review. Until then, new authored concepts remain in the
-declared Core 0.2 source workflow and are projected by the reviewed migration.
+The normal pnpm run build:okf-plus and pnpm run check:okf-plus entry points
+include both roots. Core 0.2 records are migrated into the candidate projection;
+native Core 0.3 records are included directly and retain their source files,
+bodies, identities, rights and explicit graph assertions. Duplicate identities
+and Reader routes, unsafe paths, invalid schemas and any record which admits
+execution fail the staged build. The bundle remains a candidate pending the
+repository's existing consumer-acceptance and publication gates.
 
 ## Core 0.3 projection actor migration
 
