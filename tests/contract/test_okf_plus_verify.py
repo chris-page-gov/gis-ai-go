@@ -33,6 +33,14 @@ class VerificationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'boundary changed'):
             verify.retrieval_gate(bad)
 
+    def test_offline_verifier_rejects_output_inside_native_authoring_root(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            output = root / 'okf-plus-core03/records/output'
+            with self.assertRaisesRegex(ValueError, 'must not overwrite source'):
+                verify.run_verification(root, output, 'c' * 40, CAPTURED)
+            self.assertFalse(output.exists())
+
     def test_complete_corpus_audit_checks_every_source_field_and_passage(self):
         search, bundle = fixture()
         outputs, _ = project(search, bundle, base_url=BASE, captured_at=CAPTURED)

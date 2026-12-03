@@ -17,6 +17,7 @@ import tempfile
 
 from model import canonical, digest, load_json
 from build import source_inputs
+from core03_authoring import ROOT_NAME
 
 ROOT = Path(__file__).resolve().parents[2]
 MARKER = 'gis-ai-go.okf-plus-export.v1\n'
@@ -28,7 +29,7 @@ MAX_PAX_TOTAL = 128 * 1024 * 1024
 MANIFEST = 'EXPORT_MANIFEST.json'
 FIXED = ('LICENSE', '.nvmrc', 'pyproject.toml', 'uv.lock', 'package.json', 'pnpm-lock.yaml',
          'services/geo-execution/pyproject.toml', 'scripts/scan_secrets.py')
-DIRECTORIES = ('okf-plus', 'scripts/okf_plus')
+DIRECTORIES = ('okf-plus', ROOT_NAME, 'scripts/okf_plus')
 SUFFIXES = {'.md', '.json', '.jsonld', '.yamlld', '.yaml', '.yml', '.ttl', '.py', '.ts', '.toml', '.txt'}
 
 

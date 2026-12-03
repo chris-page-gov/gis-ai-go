@@ -234,7 +234,7 @@ def audit_complete_corpus(search, bundle, outputs):
 
 def run_verification(root, output, revision, captured_at):
     root, output = Path(root).resolve(), Path(output).resolve()
-    if output == root or output.is_relative_to(root / 'okf-plus'):
+    if output == root or any(output.is_relative_to(root / name) for name in ('okf-plus', 'okf-plus-core03')):
         raise ValueError('Verification output must not overwrite source files')
     if not re.fullmatch(r'[0-9a-f]{40}', revision):
         raise ValueError('A full Git source revision is required')
