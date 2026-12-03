@@ -62,7 +62,7 @@
         "type": {"const": "explicit-jsonld-record-reference"},
         "source_field": {"$ref": "#/$defs/text"},
         "locator": {"type": "string", "pattern": "^/"},
-        "source_artifact": {"type": "string", "pattern": "^okf-plus/records/"},
+        "source_artifact": {"type": "string", "pattern": "^(?:okf-plus/records/|okf-plus-core03/records/)"},
         "source_sha256": {"$ref": "#/$defs/sha256"},
         "source_hash_canonicalization": {"const": "canonical-json-utf8"},
         "source_value": {"type": "object", "required": ["@id"], "properties": {"@id": {"$ref": "#/$defs/iri"}}},

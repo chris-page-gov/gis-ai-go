@@ -29,7 +29,9 @@ statistical observations, geographic features, provider entitlement or a live
 API connection.
 
 Start with the [operating guide](README.md) for building, searching, evaluation
-and refresh. The [profile](profile/README.md) explains source and generated
+and refresh. New Core 0.3 records belong in the separate [Core 0.3 authoring
+root](../okf-plus-core03/README.md). This directory retains the historical Core
+0.2 source. The [profile](profile/README.md) explains source and generated
 material, semantics and access boundaries. The [implementation checkpoint](../docs/implementation/OKF-220_METADATA_KNOWLEDGE_FRAMEWORK.md)
 records current acceptance and gaps. Read generated coverage from the build for
 current counts; the directory size is not a count of unique datasets.

@@ -13,10 +13,12 @@ from datetime import date, datetime
 from pathlib import Path
 from urllib.parse import urlparse
 try:
+    from .core03_authoring import load_root as load_core03_root, route_for_source
     from .model import BASE, CONTEXT, CTX, PREFIXES, PROFILE, apply_temporal, canonical, digest, load_json, read_markdown, safe_reference
     from .vocabulary_usage import vocabulary_usage
     from .term_discovery import build_discovery
 except ImportError:
+    from core03_authoring import load_root as load_core03_root, route_for_source
     from model import BASE, CONTEXT, CTX, PREFIXES, PROFILE, apply_temporal, canonical, digest, load_json, read_markdown, safe_reference
     from vocabulary_usage import vocabulary_usage
     from term_discovery import build_discovery
@@ -68,7 +70,10 @@ def source_path(root,relative):
 def source_inputs(root):
     """Exact ordered build input inventory, also checked at generated export."""
     root=Path(root).resolve()
+    _core03_index, core03_records=load_core03_root(root)
     paths=sorted((root/'okf-plus/records').rglob('*.md'))
+    paths += [root/'okf-plus-core03/index.md', root/'okf-plus-core03/README.md']
+    paths += core03_records
     paths+=sorted((root/'okf-plus/source').glob('*.json'))
     paths+=sorted(p for p in (root/'okf-plus/profile').glob('*') if p.is_file())
     fixed={root/name for name in ('pyproject.toml','uv.lock','package.json','pnpm-lock.yaml') if (root/name).is_file()}
@@ -164,7 +169,8 @@ def validate_record(row,path,source_cache):
 def build(root,output,revision):
     """Validate a staged build before replacing the previous generated artefact."""
     root=root.resolve();output=output.resolve()
-    if output==root or output==root/'okf-plus' or output.is_relative_to(root/'okf-plus'):raise ValueError('Build cannot overwrite sources')
+    if (output==root or output==root/'okf-plus' or output.is_relative_to(root/'okf-plus')
+            or output==root/'okf-plus-core03' or output.is_relative_to(root/'okf-plus-core03')):raise ValueError('Build cannot overwrite sources')
     if output.exists() and (not (output/'.okf-plus-generated').is_file() or (output/'.okf-plus-generated').read_text()!=MARKER):raise ValueError('Refusing to replace an unmarked output')
     output.parent.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='.okf-plus-build-',dir=output.parent) as directory:
@@ -184,13 +190,14 @@ def _build_into(root,output,revision):
     ROOT=root
     if not re.fullmatch('[0-9a-f]{40}',revision):raise ValueError('A full Git revision is required')
     output=output.resolve()
-    if output==root or output==root/'okf-plus' or output.is_relative_to(root/'okf-plus'):raise ValueError('Build cannot overwrite sources')
+    if (output==root or output==root/'okf-plus' or output.is_relative_to(root/'okf-plus')
+            or output==root/'okf-plus-core03' or output.is_relative_to(root/'okf-plus-core03')):raise ValueError('Build cannot overwrite sources')
     if output.exists():
         marker=output/'.okf-plus-generated'
         if not marker.is_file() or marker.read_text()!=MARKER:raise ValueError('Refusing to replace an unmarked output')
         shutil.rmtree(output)
     output.mkdir(parents=True);(output/'.okf-plus-generated').write_text(MARKER)
-    records=[];identities=set();source_cache={};search=[]
+    records=[];identities=set();routes=set();source_cache={};search=[]
     # Require the complete validation set before reading any records. Test-only
     # fixtures carry these same schemas rather than bypassing normal validation.
     record_check=schema_validator(root,'record.schema.json')
@@ -198,9 +205,18 @@ def _build_into(root,output,revision):
     index_check=schema_validator(root,'search-index.schema.json')
     term_check=schema_validator(root,'term-discovery.schema.json')
     lexical_check=schema_validator(root,'lexical-form.schema.json')
-    for path in sorted((root/'okf-plus/records').rglob('*.md')):
+    _core03_index, core03_records=load_core03_root(root)
+    record_sources=[(path, False) for path in sorted((root/'okf-plus/records').rglob('*.md'))]
+    record_sources.extend((path, True) for path in core03_records)
+    for path, native_core03 in record_sources:
         source_path(root,path.relative_to(root))
-        row,body=read_markdown(path);row=migrate_generated(row);validate_record(row,path,source_cache)
+        row,body=read_markdown(path)
+        if native_core03:
+            if LEGACY_GENERATED_EXTENSION in row:
+                raise ValueError('Native Core 0.3 authoring records cannot contain legacy projection metadata')
+        else:
+            row=migrate_generated(row)
+        validate_record(row,path,source_cache)
         record_check.validate(row)
         if 'okfp:lexicalForm' in row:
             if not isinstance(row['okfp:lexicalForm'],list):
@@ -208,8 +224,13 @@ def _build_into(root,output,revision):
             for form in row['okfp:lexicalForm']:
                 lexical_check.validate(form)
         if row['@id'] in identities:raise ValueError('Duplicate semantic identity')
+        route=route_for_source(root,path)
+        if (not re.fullmatch(r'records(?:/[A-Za-z0-9._~-]+)+', route)
+                or any(part in ('.','..') for part in route.split('/'))):
+            raise ValueError('Unsafe Reader route for authored record')
+        if route in routes:raise ValueError('Duplicate Reader route')
+        routes.add(route)
         identities.add(row['@id']);records.append(row)
-        route=path.relative_to(root/'okf-plus').as_posix()
         projected={'id':row['@id'],'title':row['title'],'description':row['description'],'type':row['type'],'sourceFamily':row['sourceFamily'],'nativeIdentifier':row['nativeIdentifier'],'sources':row['sources'],'temporal':row['temporal'],'update':row['update'],'details':row['details'],'tags':row['tags'],'text':body,'resource':row['resource'],'rights':row['rights'],'limitations':row['limitations'],'schemaEvidence':row.get('schemaEvidence',{}),'route':route,'assertionStatus':row['assertionStatus'],'reviewStatus':row['reviewStatus'],'status':row['status']}
         # Retain complete source-native field nodes with their parent collection.
         # Search may rank their labels/definitions, but must not invent aliases.

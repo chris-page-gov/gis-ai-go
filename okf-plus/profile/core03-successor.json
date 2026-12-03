@@ -8,15 +8,19 @@
     "coreVersion": "0.2",
     "sourceRoot": "okf-plus/",
     "sourceRecords": "okf-plus/records/**/*.md",
-    "retention": "Retain the existing Core 0.2 authored source, profile and public projection unchanged as historical evidence."
+    "retention": "Retain the existing Core 0.2 authored source, profile and public projection unchanged; new native Core 0.3 records use the separate successor root."
   },
   "successorProduction": {
-    "sourceContract": "okf-plus/okf.semantic.json",
+    "sourceContract": "okf-plus-core03/index.md",
     "builder": "scripts/okf_plus/build.py",
     "markdownProjection": "scripts/okf_plus/project_core03_markdown.py",
     "bundleOutput": "artifacts/okf-plus/bundle/",
     "markdownOutput": "outside-source-checkout/core03-markdown/",
-    "claim": "The successor is a deterministic Core 0.3 projection of the retained Core 0.2 authoring root; this file does not declare a separate Core 0.3 authored corpus."
+    "claim": "The candidate combines the retained Core 0.2 source projection with separately authored Core 0.3 records. It does not replace or relabel the historical source root.",
+    "sourceRoots": [
+      "okf-plus/records/**/*.md",
+      "okf-plus-core03/records/**/*.md"
+    ]
   },
   "preservation": {
     "recordIdentity": "Preserve every source @id and source record path.",
@@ -26,16 +30,17 @@
     "humanReview": "Do not infer a person, verification event or human-reviewed status from automated projection."
   },
   "promotionConditions": [
-    "Add a supported Core 0.3 authoring workflow that validates new authored records without relabelling or overwriting the retained Core 0.2 source.",
-    "Pass full-corpus source, rights, identity, semantic graph and Reader-consumer parity checks for the exact revision before describing Core 0.3 authored records as authoritative."
+    "Run full-corpus source, rights, identity, semantic graph and Reader-consumer parity checks for the exact revision before publication."
   ],
   "limitations": [
     "A passing local projection is not upstream format registration, installed Ask OKF admission or live-provider authorisation.",
     "Metadata coverage and source-specific temporal evidence remain bounded by the retained source inventory."
   ],
-  "mode": "generated-projection",
+  "mode": "mixed-version-source-and-projection",
   "authoritative": false,
-  "authoringStatus": "no-separate-core03-authored-corpus",
+  "authoringStatus": "supported-for-new-core03-records",
   "sourceCoreVersion": "0.2",
-  "outputCoreVersion": "0.3"
+  "outputCoreVersion": "0.3",
+  "authoringRoot": "okf-plus-core03/",
+  "nativeAuthoringRecords": "okf-plus-core03/records/**/*.md"
 }
