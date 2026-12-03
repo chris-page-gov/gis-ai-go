@@ -11,6 +11,7 @@ const LOCAL = PUBLIC_BASE.hostname === "127.0.0.1" || PUBLIC_BASE.hostname === "
 // exact source identity selects its historical contract; no other source may
 // fall back when discovery metadata is missing.
 const HISTORICAL_PUBLIC_SOURCE = "8e67ae88e68341120a712d102f692894fbd89659";
+const HISTORICAL_PUBLIC_RECORDS = 30_876;
 const CURRENT_APP_TREE = "827ac61a364500a2c73ad949dfda36f0839e54056644edd414ddb34f96aee960";
 const CURRENT_APP_MANIFEST = "bbb482b252b9385149ab06a0bb5cbaae778e65a9498ea5c06d3683f4aa297d7a";
 const APP_TREE = SOURCE === HISTORICAL_PUBLIC_SOURCE
@@ -189,7 +190,24 @@ async function descriptor(page: Page): Promise<Descriptor> {
   expect(value.schema).toBe("okf-explorer-large-corpus.v1");
   expect(value.source.revision).toBe(SOURCE);
   expect(value.source.inputDigest).toBe(required("EXPECTED_OKF_CONTENT_ROOT"));
-  expect(value.counts.records).toBe(30_876);
+  if (SOURCE === HISTORICAL_PUBLIC_SOURCE) {
+    expect(value.counts.records).toBe(HISTORICAL_PUBLIC_RECORDS);
+  } else {
+    const reference = value.entrypoints.context_corpus;
+    expect(reference, "the candidate must bind its full context corpus").toMatchObject({
+      path: "context/manifest.json",
+      bytes: expect.any(Number),
+      sha256: expect.stringMatching(/^[0-9a-f]{64}$/u),
+    });
+    const context = await projectionJson<{
+      schema: string; bundle: { snapshot: string }; records: { count: number };
+    }>(page, reference!);
+    expect(context.schema).toBe("okf-context-corpus.v3");
+    expect(context.bundle.snapshot).toBe(value.snapshot);
+    expect(Number.isSafeInteger(context.records.count)).toBe(true);
+    expect(context.records.count).toBeGreaterThan(0);
+    expect(value.counts.records).toBe(context.records.count);
+  }
   expect(value.learning_presentation.paths).toHaveLength(3);
   expect(value.learning_presentation.paths.flatMap(item => item.steps)).toHaveLength(11);
   return value;
@@ -277,6 +295,7 @@ test("native field context retains sources and gaps and prefills evidence discov
 
 test("full-corpus search and Ask preserve bounded evidence and explicit insufficiency", async ({ page }) => {
   test.setTimeout(180_000);
+  const value = await descriptor(page);
   await page.goto(readerUrl(), { waitUntil: "networkidle" });
   for (const query of ["pavement width", "building height", "road elevation"]) {
     await page.getByRole("button", { name: "Search", exact: true }).first().click();
@@ -305,7 +324,7 @@ test("full-corpus search and Ask preserve bounded evidence and explicit insuffic
       budget: { used_nodes: number; max_nodes: number };
     };
     expect(evidence.evidence_status).toBe("insufficient");
-    expect(evidence.retrieval.corpus_records).toBe(30_876);
+    expect(evidence.retrieval.corpus_records).toBe(value.counts.records);
     expect(evidence.retrieval.candidate_count).toBeGreaterThan(0);
     expect(evidence.retrieval.fetched_files).toBeLessThanOrEqual(evidence.retrieval.limits.files);
     expect(evidence.retrieval.fetched_bytes).toBeLessThanOrEqual(evidence.retrieval.limits.fetched_bytes);
@@ -322,7 +341,7 @@ test("retained metadata is exposed as exact facets, source references and govern
   const postings = await projectionJson<FacetPostings>(page, search.entrypoints.facets);
   if (SOURCE === HISTORICAL_PUBLIC_SOURCE) {
     expect(Object.keys(postings).sort()).toEqual(["record_type", "source_family"]);
-    expect(value.counts).toMatchObject({ records: 30_876, resources: 0, publishers: 0, relationships: 0 });
+    expect(value.counts).toMatchObject({ records: HISTORICAL_PUBLIC_RECORDS, resources: 0, publishers: 0, relationships: 0 });
     expect(manifest.counts).toMatchObject(value.counts);
     expect(value.extensions.gis_ai_go.discoveryCoverage).toBeUndefined();
     await page.goto(readerUrl(), { waitUntil: "networkidle" });
@@ -339,9 +358,20 @@ test("retained metadata is exposed as exact facets, source references and govern
   expect(value.extensions.gis_ai_go.discoveryCoverage, "every new source requires the complete discovery coverage contract").toBeTruthy();
   const coverage = await projectionJson<{
     schema: string;
+    snapshot: string;
+    sourceRevision: string;
+    inputDigest: string;
+    relationships: {
+      all_internal_record_references_projected: boolean;
+      projected_assertions: number;
+      projected_predicate_counts: Record<string, number>;
+    };
     facets: Record<string, { nonemptyRecords: number; distinctValues: number; memberships: number }>;
   }>(page, value.extensions.gis_ai_go.discoveryCoverage!);
   expect(coverage.schema).toBe("gis-ai-go.okf-plus-explorer-discovery-coverage.v1");
+  expect(coverage.snapshot).toBe(value.snapshot);
+  expect(coverage.sourceRevision).toBe(SOURCE);
+  expect(coverage.inputDigest).toBe(value.source.inputDigest);
   expect(Object.keys(postings).sort()).toEqual([...DISCOVERY_FACET_KEYS].sort());
   expect(Object.keys(coverage.facets).sort()).toEqual([...DISCOVERY_FACET_KEYS].sort());
   for (const key of DISCOVERY_FACET_KEYS) {
@@ -352,7 +382,9 @@ test("retained metadata is exposed as exact facets, source references and govern
     expect(coverage.facets[key]!.nonemptyRecords).toBe(new Set(values.flat()).size);
   }
   expect(value.counts).toMatchObject(manifest.counts);
-  expect(value.counts.relationships).toBe(137);
+  expect(coverage.relationships.all_internal_record_references_projected).toBe(true);
+  expect(value.counts.relationships).toBe(coverage.relationships.projected_assertions);
+  expect(value.counts.relationships).toBeGreaterThan(0);
   expect(value.counts.resources).toBeGreaterThanOrEqual(value.counts.records);
   expect(value.counts.publishers).toBeGreaterThan(0);
   expect(value.vocabulary.resource_plural).toBe("source references");
@@ -395,7 +427,8 @@ test("retained metadata is exposed as exact facets, source references and govern
       return state.preview?.[example.key];
     }).toEqual([example.value]);
     await expect(page.locator(".exploration-toolbar")).toContainText(
-      postings[example.key]![example.value]!.length.toLocaleString("en-GB") + " highlighted / 30,876 in scope",
+      postings[example.key]![example.value]!.length.toLocaleString("en-GB") +
+      " highlighted / " + value.counts.records.toLocaleString("en-GB") + " in scope",
     );
   }
   // This retained route is outside the connected concept graph. Its authored
@@ -497,9 +530,11 @@ test("retained metadata is exposed as exact facets, source references and govern
 
   const relationships = (await Promise.all(manifest.chunks.relationships.map(reference =>
     projectionJson<ProjectedRelationship[]>(page, reference)))).flat();
-  const related = relationships.filter(row => row.predicate === "http://www.w3.org/2004/02/skos/core#related");
-  expect(related).toHaveLength(137);
-  expect(new Set(related.map(row => row.id)).size).toBe(137);
+  expect(relationships).toHaveLength(value.counts.relationships);
+  expect(new Set(relationships.map(row => row.id)).size).toBe(value.counts.relationships);
+  const relatedPredicate = "http://www.w3.org/2004/02/skos/core#related";
+  const related = relationships.filter(row => row.predicate === relatedPredicate);
+  expect(related).toHaveLength(coverage.relationships.projected_predicate_counts[relatedPredicate]!);
   const outgoing = related.filter(row => row.source_iri === metadata["@id"]);
   expect(outgoing.map(row => row.target_iri).sort()).toEqual(metadata["skos:related"]!.map(row => row["@id"]).sort());
   for (const relationship of outgoing) {
@@ -513,7 +548,7 @@ test("retained metadata is exposed as exact facets, source references and govern
   const graphRequestStart = transport.requests.length;
   await page.goto(readerUrl(access.route), { waitUntil: "networkidle" });
   await expect(page.locator('[data-metric="source-references"] strong')).toHaveText(value.counts.resources.toLocaleString("en-GB"));
-  await expect(page.locator('[data-metric="relationships"] strong')).toHaveText("137");
+  await expect(page.locator('[data-metric="relationships"] strong')).toHaveText(value.counts.relationships.toLocaleString("en-GB"));
   await page.getByRole("button", { name: "Links", exact: true }).click();
   const first = outgoing[0]!;
   const target = await projectionRecord(page, manifest, first.target);
@@ -553,6 +588,7 @@ test("retained metadata is exposed as exact facets, source references and govern
 
 for (const width of [1440, 390, 320]) {
   test("compact facets preserve exact state, palette keyboard controls and accessibility at " + width + "px", async ({ page }) => {
+    const value = await descriptor(page);
     const state = { preview: { source_family: ["ons-website-dataset"], record_type: ["Concept"] }, reductions: [] };
     const url = new URL(readerUrl("records/geospatial-concepts/height-datum.md"));
     url.searchParams.set("explore", JSON.stringify(state));
@@ -566,7 +602,9 @@ for (const width of [1440, 390, 320]) {
     for (const key of expectedFacetKeys) {
       await expect(page.locator('.facet-section[data-facet-key="' + key + '"]')).toBeVisible();
     }
-    await expect(page.locator(".exploration-toolbar")).toContainText("0 highlighted / 30,876 in scope");
+    await expect(page.locator(".exploration-toolbar")).toContainText(
+      "0 highlighted / " + value.counts.records.toLocaleString("en-GB") + " in scope",
+    );
     await selectedRoute(page, "records/geospatial-concepts/height-datum.md");
     const cards = page.locator(".facet-section");
     for (const facet of await cards.all()) {

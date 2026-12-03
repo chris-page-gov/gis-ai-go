@@ -1,1 +1,1 @@
-- Distinguish retained citations and browser observations from failed HTTP source bindings. Run the four context questions against the pinned whole-corpus engine and retain their evidence outcomes.
+- Distinguish retained citations and browser observations from failed HTTP source bindings. Run the four context questions against the pinned whole-corpus engine and retain their evidence outcomes. Check Explorer record and relationship totals against the digest-bound context and discovery reports for each candidate. Retain the fixed count for the historical rollback archive.
