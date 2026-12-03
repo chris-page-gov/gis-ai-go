@@ -175,6 +175,7 @@
       "id": "okf-plus-metadata-inventory",
       "description": "The additive metadata inventory, semantic contracts and vendored projection dependencies retain every applicable assurance lane.",
       "patterns": [
+        "okf-plus-core03/**",
         "okf-plus/**"
       ],
       "lanes": [
