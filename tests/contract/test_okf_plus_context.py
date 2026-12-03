@@ -111,6 +111,31 @@ class ProjectionTests(unittest.TestCase):
         self.assertIn('exact-native-id-match', record['text'])
         self.assertEqual(record['assertion_status'], 'normalized')
 
+    def test_binding_review_distinguishes_references_and_failures(self):
+        search, bundle = fixture(1)
+        url = 'https://www.ons.gov.uk/reference'
+        sources = [
+            {'resource': url, 'evidenceKind': 'official-reference'},
+            {'resource': url, 'evidenceKind': 'rendered-public-catalogue',
+             'observation': {'status': 'browser-observed'}, 'observedOn': '2026-12-03'},
+            {'resource': url, 'evidenceKind': 'failed-metadata-request',
+             'requestStatus': 500, 'retrievedAt': '2026-12-03T02:56:24Z'},
+            {'resource': url, 'evidenceKind': 'official-reference', 'responseSha256': 'incomplete'},
+        ]
+        for row in (search['records'][0], bundle['records'][0]):
+            row['sources'] = sources
+        outputs, review = project(search, bundle, base_url=BASE, captured_at=CAPTURED)
+        whole = review['wholeCorpus']
+        self.assertEqual(whole['sourceBindingReview']['counts'], {
+            'captured-http': 0, 'citation-only': 1, 'rendered-observation': 1,
+            'failed-http': 1, 'incomplete-binding': 1,
+        })
+        self.assertEqual([row['status'] for row in whole['sourceFieldBindingOmissions'][0]['omissions']],
+                         ['failed-http', 'incomplete-binding'])
+        record = json.loads(gzip.decompress(outputs['records/00000.json.gz']))['records'][0]
+        self.assertEqual(len(record['provenance']), 1)
+        self.assertIn('browser-observed', record['text'])
+
     def test_repeated_build_is_byte_identical_and_all_entrypoints_hash_bound(self):
         search, bundle, outputs, review = self.produce(3)
         again, _ = project(search, bundle, base_url=BASE, captured_at=CAPTURED)

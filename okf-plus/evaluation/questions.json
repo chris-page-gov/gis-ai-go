@@ -719,6 +719,20 @@
       "targets": [],
       "reviewBoundaries": [
         "Needs source-backed concept relationships and an evaluated context package; keyword matches alone cannot pass this case."
+      ],
+      "contextEvidenceReview": [
+        {
+          "id": "https://chris-page-gov.github.io/gis-ai-go/okf-plus/id/geospatial-concepts/postcode-allocation",
+          "literal": "postcode representative point"
+        },
+        {
+          "id": "https://chris-page-gov.github.io/gis-ai-go/okf-plus/id/geospatial-concepts/uprn",
+          "literal": "identifier for an addressable location"
+        },
+        {
+          "id": "https://chris-page-gov.github.io/gis-ai-go/okf-plus/id/geospatial-concepts/spatial-containment",
+          "literal": "one geometry within another"
+        }
       ]
     },
     {
@@ -729,6 +743,16 @@
       "targets": [],
       "reviewBoundaries": [
         "Point-in-polygon and Output Area best fit must remain distinct, with source and vintage evidence."
+      ],
+      "contextEvidenceReview": [
+        {
+          "id": "https://chris-page-gov.github.io/gis-ai-go/okf-plus/id/geospatial-concepts/onspd",
+          "literal": "point-in-polygon methods"
+        },
+        {
+          "id": "https://chris-page-gov.github.io/gis-ai-go/okf-plus/id/geospatial-concepts/nspl",
+          "literal": "through Output Areas to higher geographies using population-based best fit"
+        }
       ]
     },
     {
@@ -739,6 +763,20 @@
       "targets": [],
       "reviewBoundaries": [
         "Needs CRS, axis, unit and transformation evidence. No deterministic coordinate calculation is delegated to a model."
+      ],
+      "contextEvidenceReview": [
+        {
+          "id": "https://chris-page-gov.github.io/gis-ai-go/okf-plus/id/geospatial-concepts/british-national-grid",
+          "literal": "EPSG:27700"
+        },
+        {
+          "id": "https://chris-page-gov.github.io/gis-ai-go/okf-plus/id/geospatial-concepts/axis-order",
+          "literal": "longitude then latitude"
+        },
+        {
+          "id": "https://chris-page-gov.github.io/gis-ai-go/okf-plus/id/geospatial-concepts/coordinate-transformation",
+          "literal": "OSTN15 transformation"
+        }
       ]
     },
     {
@@ -749,6 +787,16 @@
       "targets": [],
       "reviewBoundaries": [
         "Requires the source-family coverage ledger, explicit denominators, omissions and unimplemented lanes; search totals alone cannot establish completeness."
+      ],
+      "contextEvidenceReview": [
+        {
+          "id": "https://chris-page-gov.github.io/gis-ai-go/okf-plus/id/source-families/os-product-catalogue",
+          "literal": "do not infer a complete inventory"
+        },
+        {
+          "id": "https://chris-page-gov.github.io/gis-ai-go/okf-plus/id/source-families/ons-datasets",
+          "literal": "do not infer a complete inventory"
+        }
       ]
     }
   ],
@@ -757,6 +805,11 @@
       "date": "2026-10-02",
       "change": "Bind field checks to source family and native identifier, because independently retained metadata lanes can share native IDs. K25 now checks captured complete time-option extrema after enrichment; it still forbids treating available codes as populated observations.",
       "evidence": "ons-nomis-time-options snapshot NM_1_1; complete code-list response retained with receipt."
+    },
+    {
+      "date": "2026-12-03",
+      "change": "Run K37 to K40 verbatim against the pinned, offline whole-corpus engine. Record which source-bound concepts were returned and whether each contained the expected evidence. Treat evidence sufficiency, boundary or vintage review, and generated-answer quality as separate observations.",
+      "evidence": "Source-backed concepts in okf-plus/records, and the declared source-family inventory at okf-plus/profile/source-families.json."
     }
   ]
 }

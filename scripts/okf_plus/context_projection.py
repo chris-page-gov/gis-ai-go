@@ -151,6 +151,29 @@ def _validate_pair(search, bundle):
     return sorted(records, key=lambda r: r['id']), by_id
 
 
+def _source_binding(source):
+    if not isinstance(source, dict) or not isinstance(source.get('resource'), str) or not _https(source['resource']):
+        return 'incomplete-binding'
+    if (re.fullmatch('[0-9a-f]{64}', str(source.get('responseSha256', '')))
+            and isinstance(source.get('retrievedAt'), str)):
+        return 'captured-http'
+    if any(key in source for key in ('responseSha256', 'sourcePointer')):
+        return 'incomplete-binding'
+    kind = source.get('evidenceKind')
+    if kind in {'official-reference', 'project-source-review', 'retained-record-reference',
+                'project-method-reference'} and 'retrievedAt' not in source:
+        return 'citation-only'
+    observation = source.get('observation')
+    if (kind == 'rendered-public-catalogue' and 'retrievedAt' not in source
+            and isinstance(observation, dict) and observation.get('status') == 'browser-observed'
+            and isinstance(source.get('observedOn'), str)):
+        return 'rendered-observation'
+    if (kind == 'failed-metadata-request' and type(source.get('requestStatus')) is int
+            and source['requestStatus'] != 200 and isinstance(source.get('retrievedAt'), str)):
+        return 'failed-http'
+    return 'incomplete-binding'
+
+
 def _evidence(row, semantic, base_url, captured_at, outputs):
     # The body and every semantic front-matter field are retained, not only a
     # title/summary shortlist. This is a declared normalised record boundary.
@@ -162,12 +185,12 @@ def _evidence(row, semantic, base_url, captured_at, outputs):
     outputs[path] = raw
     passage_url = base_url + path
     provenance = []
-    omissions = []
+    reviews = []
     for ordinal, source in enumerate(row['sources']):
-        if (not isinstance(source, dict) or not isinstance(source.get('resource'), str)
-                or not _https(source['resource']) or not re.fullmatch('[0-9a-f]{64}', str(source.get('responseSha256', '')))
-                or not isinstance(source.get('retrievedAt'), str)):
-            omissions.append({'sourceOrdinal': ordinal, 'reason': 'No complete captured HTTP-response binding; original source object retained in whole text.'})
+        status = _source_binding(source)
+        if status != 'captured-http':
+            reviews.append({'sourceOrdinal': ordinal, 'status': status,
+                            'evidenceKind': source.get('evidenceKind') if isinstance(source, dict) else None})
             continue
         provenance.append({'url': source['resource'], 'source_sha256': source['responseSha256'],
                            'locator': source.get('sourcePointer') or source.get('normalisedPointer') or 'complete captured response',
@@ -190,7 +213,7 @@ def _evidence(row, semantic, base_url, captured_at, outputs):
                    'extraction_sha256': literal_hash, 'locator': 'complete normalised metadata passage',
                    'source_text_sha256': literal_hash, 'source_text_bytes': len(raw), 'source_start': 0,
                    'source_end': len(raw), 'unit_start': 0, 'unit_end': len(raw), 'literal_sha256': literal_hash}]}
-    return record, omissions
+    return record, reviews
 
 
 def _card(record, row, base_url):
@@ -226,16 +249,22 @@ def project(search, bundle, *, base_url, captured_at, representatives=2, allow_l
     if type(representatives) is not int or not 1 <= representatives <= 10:
         raise ValueError('Representative count must be 1..10 per family')
     rows, semantic = _validate_pair(search, bundle)
-    outputs = {}; evidence = []; cards = []; source_omissions = []; concept_rows = []; edges = []; requirements = []
+    outputs = {}; evidence = []; cards = []; concept_rows = []; edges = []; requirements = []
+    source_reviews = []; source_omissions = []; source_counts = Counter()
     snapshot = 'okf-plus-' + sha(canonical({'revision': search['revision'], 'inputDigest': search['inputDigest'],
         'searchSha256': sha(canonical(search)), 'bundleSha256': sha(canonical(bundle)), 'capturedAt': captured_at}))[:24]
     identity = {'id': 'https://chris-page-gov.github.io/gis-ai-go/okf-plus/id/context-bundle',
                 'snapshot': snapshot, 'source_url': base_url + 'manifest.json'}
     for row in rows:
-        record, omissions = _evidence(row, semantic[row['id']], base_url, captured_at, outputs)
+        record, reviews = _evidence(row, semantic[row['id']], base_url, captured_at, outputs)
         evidence.append(record); cards.append(_card(record, row, base_url))
-        if omissions:
-            source_omissions.append({'id': row['id'], 'omissions': omissions})
+        source_counts['captured-http'] += len(row['sources']) - len(reviews)
+        source_counts.update(item['status'] for item in reviews)
+        if reviews:
+            source_reviews.append({'id': row['id'], 'sources': reviews})
+        unresolved = [item for item in reviews if item['status'] in {'failed-http', 'incomplete-binding'}]
+        if unresolved:
+            source_omissions.append({'id': row['id'], 'omissions': unresolved})
         if row['type'] in ('Concept', 'SourceFamily'):
             concept = {k: deepcopy(v) for k, v in record.items() if k != 'evidence_unit'}
             concept.update(id=record['id'] + '#context-navigation', kind='concept')
@@ -341,7 +370,9 @@ def project(search, bundle, *, base_url, captured_at, representatives=2, allow_l
         'inputSearchSha256': sha(canonical(search)), 'inputBundleSha256': sha(canonical(bundle)),
         'hashConvention': 'UTF-8 canonical JSON with sorted keys and no final newline',
         'wholeCorpus': {'inputRecords': len(rows), 'evidenceRecords': len(evidence), 'discoveryCards': len(cards),
-                        'omittedRecordIds': [], 'omittedEvidenceFields': [], 'sourceFieldBindingOmissions': source_omissions},
+                        'omittedRecordIds': [], 'omittedEvidenceFields': [],
+                        'sourceFieldBindingOmissions': source_omissions,
+                        'sourceBindingReview': {'counts': dict(source_counts), 'records': source_reviews}},
         'representativeIndex': {'selectedInputIds': sorted(representative_ids),
             'omittedInputIds': [r['id'] for r in rows if r['id'] not in representative_ids],
             'selection': f'All Concept/SourceFamily records and first {representatives} canonical IDs per source family.',
@@ -422,13 +453,19 @@ for(const c of cases){
  if(c.expectedId){const record=selected.find(r=>r.id===c.expectedId);if(!record)throw new Error('Expected complete record absent: '+c.expectedId);
   for(const text of c.requiredText||[])if(!record.text.includes(text))throw new Error('Required retained metadata absent');
  }
+ const evidenceReview=c.evidenceReview?.map(item=>{
+  const record=selected.find(value=>value.id===item.id);
+  return {id:item.id,selected:!!record,claimPresent:!!record&&record.text.includes(item.literal),
+   ...(record?{textSha256:record.evidence_unit.spans[0].literal_sha256}:{})};
+ });
  if(c.expectOmission&&!result.budget.omissions.length&&!result.retrieval.omissions.length)throw new Error('Expected explicit budget omission');
  if(c.expectInsufficient&&result.evidence_status!=='insufficient')throw new Error('Unsupported sufficient claim');
  if(c.expectEmpty&&selected.length)throw new Error('Unknown question retained unrelated evidence');
  results.push({...(c.id?{id:c.id}:{}),question:c.question,contextId:result.context_id,evidenceStatus:result.evidence_status,selectedIds:selected.map(r=>r.id),
   candidateCount:result.retrieval.candidate_count,corpusRecords:result.retrieval.corpus_records,
   budgetOmissions:result.budget.omissions,retrievalOmissions:result.retrieval.omissions,missing:result.missing,
-  fetchedFiles:result.retrieval.fetched_files,fetchedBytes:result.retrieval.fetched_bytes});
+  fetchedFiles:result.retrieval.fetched_files,fetchedBytes:result.retrieval.fetched_bytes,
+  ...(evidenceReview?{evidenceReview}: {})});
 }
 process.stdout.write(JSON.stringify({schema:'gis-ai-go.okf-plus-context-engine-check.v1',status:'passed',networkCalls:0,results}));
 '''

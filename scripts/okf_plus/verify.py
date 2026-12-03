@@ -2,8 +2,8 @@
 """Build and verify all retained OKF+ metadata offline, with separate open gates.
 
 No capture, browser, model or service-registration operation is performed.
-Exit 0 means the declared automated checks passed; four context-required review
-questions and hosted Ask OKF acceptance remain explicitly unassessed.
+Exit 0 means the declared automated checks passed. Context-required evidence
+assessment and hosted Ask OKF acceptance have separate boundaries.
 """
 from __future__ import annotations
 
@@ -305,6 +305,20 @@ def run_verification(root, output, revision, captured_at):
         stage = checkpoint.enter('context-installation')
         install(outputs, output / 'context')
         cases = representative_cases(search, projection)
+        semantic_cases = []
+        input_ids = {row['id'] for row in search['records']}
+        for item in questions['cases']:
+            if item['mode'] != 'context-required':
+                continue
+            evidence = item['contextEvidenceReview']
+            if (not evidence or len({source['id'] for source in evidence}) != len(evidence)
+                    or any(not source['literal'] or source['id'] not in input_ids
+                           for source in evidence)):
+                raise ValueError('Context assessment must bind real, distinct case evidence')
+            semantic_cases.append({'id': item['id'], 'question': item['question'], 'evidenceReview': evidence})
+        if [item['id'] for item in semantic_cases] != gate['unassessedContextCaseIds']:
+            raise ValueError('Context cases differ from those excluded from the lexical gate')
+        cases.extend(semantic_cases)
         report['contextCases'] = _write(output / 'context-cases.json', cases)
         del outputs, search, bundle; gc.collect()
         stage = checkpoint.enter('pinned-engine-evaluation')
@@ -312,6 +326,17 @@ def run_verification(root, output, revision, captured_at):
         report['engineReport'] = _write(output / 'context/engine-validation.json', engine, output)
         report['stages']['contextEngine'] = {'status': engine['status'], 'cases': len(engine['results']),
                                           'networkCalls': engine['networkCalls']}
+        semantic_ids = {item['id'] for item in semantic_cases}
+        assessed = [item for item in engine['results'] if item['id'] in semantic_ids]
+        if {item['id'] for item in assessed} != semantic_ids:
+            raise ValueError('Pinned engine did not assess every context-required question')
+        report['stages']['contextQuestionAssessment'] = {
+            'assessedCaseIds': [item['id'] for item in assessed],
+            'engineInsufficientCaseIds': [item['id'] for item in assessed if item['evidenceStatus'] == 'insufficient'],
+            'requiredEvidencePresentCaseIds': [item['id'] for item in assessed
+                                              if all(source['claimPresent'] for source in item['evidenceReview'])],
+        }
+        report['stages']['sourceBindingReview'] = projection['wholeCorpus']['sourceBindingReview']['counts']
         report['status'] = 'passed-automated-checks' if gate['status'] == 'passed' else 'failed-retrieval-checks'
         report['artifacts'] = {key: _file_ref(output / path, output) for key, path in (
             ('bundleChecksums', 'bundle/checksums.json'), ('sourceLock', 'bundle/source-lock.json'),
@@ -331,7 +356,7 @@ def run_verification(root, output, revision, captured_at):
             report['failure']['privateDiagnostic'] = _private_diagnostic(output, stage, error, diagnostic_stderr)
         except (OSError, ValueError):
             report['failure']['privateDiagnosticStatus'] = 'could-not-write-local-diagnostic'
-    report['limitations'] = ['Four context-required question-suite cases are separately unassessed, not passes.',
+    report['limitations'] = ['Context-required questions are excluded from lexical scoring and recorded by the pinned engine separately.',
         'Engine probes check complete metadata retrieval and insufficiency, not generated-answer quality.',
         'No hosted publication, installed Ask OKF admission, provider access or licence entitlement is established.']
     checkpoint.finish(failed='failure' in report)
@@ -353,7 +378,8 @@ def main(argv=None):
     report, code = run_verification(ROOT, args.output, revision, captured_at)
     print(json.dumps({'status': report['status'], 'sourceRevision': revision,
                       'failureStage': report.get('failure', {}).get('stage'),
-                      'unassessedContextCases': report.get('stages', {}).get('retrieval', {}).get('unassessedContextCaseIds', [])}))
+                      'unassessedContextCases': [case for case in report.get('stages', {}).get('retrieval', {}).get('unassessedContextCaseIds', [])
+                        if case not in report.get('stages', {}).get('contextQuestionAssessment', {}).get('assessedCaseIds', [])]}))
     return code
 
 
