@@ -1,5 +1,14 @@
 # Current progress
 
+## Warwickshire ONS source links — 10 December 2026
+
+Four public ONS item records now identify the November 2026 Postcode Directory,
+the May 2026 electoral division lookup and the exact 2021 output area boundary
+and population-weighted centroid services. Each record points to its publisher
+item and the exact position in a checksummed ArcGIS response. The October
+organisation search remains a separately dated baseline. The four-item
+supplement covers public metadata from two ArcGIS organisations.
+
 ## OKF+ Core 0.3 projection — 28 November 2026
 
 The retained `okf-plus/` authoring root declares Core 0.2. The separate

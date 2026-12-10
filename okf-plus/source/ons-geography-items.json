@@ -1,23 +1,52 @@
 {
   "coverage": {
-    "catalogueComplete": true,
-    "duplicateCount": 0,
+    "baseline": {
+      "catalogueComplete": true,
+      "duplicateCount": 0,
+      "limitations": [
+        "Items include maps, services, files, documentation and old releases; not all are distinct datasets.",
+        "Public organisation search can differ from the curated geography portal group.",
+        "Search is not a transactionally frozen snapshot; stable total and unique count cannot exclude equal-count substitutions.",
+        "Created/modified timestamps do not establish data temporal extent.",
+        "Service-layer schemas and downloads are not yet fetched."
+      ],
+      "organisation": {
+        "id": "ESMARspQHYMw9BZ9",
+        "name": "Office for National Statistics",
+        "urlKey": "ons"
+      },
+      "reportedTotal": 6719,
+      "retrievedUnique": 6719,
+      "stableReportedTotal": true,
+      "unit": "public ArcGIS item in verified ONS organisation"
+    },
+    "catalogueComplete": false,
     "limitations": [
       "Items include maps, services, files, documentation and old releases; not all are distinct datasets.",
       "Public organisation search can differ from the curated geography portal group.",
       "Search is not a transactionally frozen snapshot; stable total and unique count cannot exclude equal-count substitutions.",
       "Created/modified timestamps do not establish data temporal extent.",
-      "Service-layer schemas and downloads are not yet fetched."
+      "Service-layer schemas and downloads are not yet fetched.",
+      "The October 2026 organisation search and December 2026 item selections have different capture dates and scopes. There is no current catalogue-wide denominator."
     ],
-    "organisation": {
-      "id": "ESMARspQHYMw9BZ9",
-      "name": "Office for National Statistics",
-      "urlKey": "ons"
-    },
-    "reportedTotal": 6719,
-    "retrievedUnique": 6719,
-    "stableReportedTotal": true,
-    "unit": "public ArcGIS item in verified ONS organisation"
+    "retrievedUnique": 6723,
+    "supplements": [
+      {
+        "nativeIdentifiers": [
+          "2a9066801de24e919fa4071792d2f8cc",
+          "a15001bea39d47db86d899e44ff7ab60",
+          "c30935856807445cb57da840abf54b29",
+          "c66f0f0126174450b931cb179c4dfc17"
+        ],
+        "requests": [
+          "https://www.arcgis.com/sharing/rest/search?f=json&q=orgid%3AESMARspQHYMw9BZ9+AND+%28id%3Ac30935856807445cb57da840abf54b29+OR+id%3Aa15001bea39d47db86d899e44ff7ab60%29&num=2&sortField=id&sortOrder=asc",
+          "https://www.arcgis.com/sharing/rest/search?f=json&q=orgid%3A6BsumkdKnml1ntNV+AND+%28id%3A2a9066801de24e919fa4071792d2f8cc+OR+id%3Ac66f0f0126174450b931cb179c4dfc17%29&num=2&sortField=id&sortOrder=asc"
+        ],
+        "retrievedUnique": 4,
+        "scope": "Four named public ONS items used by the Warwickshire area profiles"
+      }
+    ],
+    "unit": "public ONS geography portal item"
   },
   "family": "ons-geography-items",
   "receipts": [
@@ -641,6 +670,26 @@
       "sha256": "2ef8f151923f7bf337c313d1b2dd05d2c879a32de30b8c65347ed6e4261e12d6",
       "status": 200,
       "url": "https://www.arcgis.com/sharing/rest/search?f=json&q=orgid%3AESMARspQHYMw9BZ9&num=100&start=6701&sortField=created&sortOrder=asc"
+    },
+    {
+      "bytes": 7869,
+      "etag": null,
+      "finalUrl": "https://www.arcgis.com/sharing/rest/search?f=json&q=orgid%3AESMARspQHYMw9BZ9+AND+%28id%3Ac30935856807445cb57da840abf54b29+OR+id%3Aa15001bea39d47db86d899e44ff7ab60%29&num=2&sortField=id&sortOrder=asc",
+      "lastModified": null,
+      "retrievedAt": "2026-12-10T13:55:45.819483Z",
+      "sha256": "98405ef11c5f444e3948516e77330f59f7610c68170b172967adbc735c83e8e1",
+      "status": 200,
+      "url": "https://www.arcgis.com/sharing/rest/search?f=json&q=orgid%3AESMARspQHYMw9BZ9+AND+%28id%3Ac30935856807445cb57da840abf54b29+OR+id%3Aa15001bea39d47db86d899e44ff7ab60%29&num=2&sortField=id&sortOrder=asc"
+    },
+    {
+      "bytes": 6421,
+      "etag": null,
+      "finalUrl": "https://www.arcgis.com/sharing/rest/search?f=json&q=orgid%3A6BsumkdKnml1ntNV+AND+%28id%3A2a9066801de24e919fa4071792d2f8cc+OR+id%3Ac66f0f0126174450b931cb179c4dfc17%29&num=2&sortField=id&sortOrder=asc",
+      "lastModified": null,
+      "retrievedAt": "2026-12-10T13:55:46.724348Z",
+      "sha256": "5c9490e438b9e9710a6d18ec1a20a011ee173cf849ea46e90c4fe69323e49aea",
+      "status": 200,
+      "url": "https://www.arcgis.com/sharing/rest/search?f=json&q=orgid%3A6BsumkdKnml1ntNV+AND+%28id%3A2a9066801de24e919fa4071792d2f8cc+OR+id%3Ac66f0f0126174450b931cb179c4dfc17%29&num=2&sortField=id&sortOrder=asc"
     }
   ],
   "records": [
@@ -323654,6 +323703,164 @@
         "Hosted Service"
       ],
       "url": "https://services1.arcgis.com/ESMARspQHYMw9BZ9/arcgis/rest/services/250914_Senedd_constituencies_2026_WA/FeatureServer"
+    },
+    {
+      "access": "public",
+      "accessInformation": "Office for National Statistics",
+      "categories": [
+        "/Categories/LATEST",
+        "/Categories/ONS Geography Open Data"
+      ],
+      "created": 1796283294000,
+      "culture": "en-gb",
+      "extent": [
+        [
+          -6,
+          49.9
+        ],
+        [
+          2,
+          56
+        ]
+      ],
+      "id": "a15001bea39d47db86d899e44ff7ab60",
+      "licenseInfo": "<p><a target=\"_blank\" rel=\"noopener noreferrer\" href=\"https://www.ons.gov.uk/methodology/geography/licences\">https://www.ons.gov.uk/methodology/geography/licences</a></p>",
+      "modified": 1796283697000,
+      "organisationId": "ESMARspQHYMw9BZ9",
+      "publisherItemPage": "https://www.arcgis.com/home/item.html?id=a15001bea39d47db86d899e44ff7ab60",
+      "snippet": "Administrative Lookups",
+      "spatialReference": null,
+      "tags": [
+        "2026",
+        "LUP_ADM",
+        "LUP_WD_LAD_CTY_CED",
+        "LAD",
+        "Local Authority",
+        "Local Authority Districts",
+        "CTY",
+        "County",
+        "Counties",
+        "CED",
+        "County Electoral Divisions",
+        "WD",
+        "Ward",
+        "Wards",
+        "MAY_2026"
+      ],
+      "title": "Ward to LAD to County to County Electoral Division (May 2026) Lookup for EN",
+      "type": "Feature Service",
+      "url": "https://services1.arcgis.com/ESMARspQHYMw9BZ9/arcgis/rest/services/WD26_LAD26_CTY26_CED26_EN_LU/FeatureServer"
+    },
+    {
+      "access": "public",
+      "accessInformation": "Office for National Statistics",
+      "categories": [
+        "/Categories/Postcode Products/ONS Postcode Directory",
+        "/Categories/ONS Geography Open Data"
+      ],
+      "created": 1796034611000,
+      "culture": "",
+      "extent": [
+        [
+          -8.7,
+          48.3
+        ],
+        [
+          2.2,
+          61
+        ]
+      ],
+      "id": "c30935856807445cb57da840abf54b29",
+      "licenseInfo": "<p><a target=\"_blank\" rel=\"noopener noreferrer\" href=\"https://www.ons.gov.uk/methodology/geography/licences\">https://www.ons.gov.uk/methodology/geography/licences</a></p>",
+      "modified": 1796040697000,
+      "organisationId": "ESMARspQHYMw9BZ9",
+      "publisherItemPage": "https://www.arcgis.com/home/item.html?id=c30935856807445cb57da840abf54b29",
+      "snippet": "Postcode Products",
+      "spatialReference": null,
+      "tags": [
+        "Postcode Products",
+        "Postcode",
+        "ONSPD",
+        "ONS Postcode Directory",
+        "United Kingdom",
+        "ZIP File",
+        "2026",
+        "NOV_2026",
+        "PRD_ONSPD"
+      ],
+      "title": "ONS Postcode Directory (November 2026)",
+      "type": "CSV Collection",
+      "url": null
+    },
+    {
+      "access": "public",
+      "accessInformation": "Office for National Statistics",
+      "categories": [
+        "/Categories/Statistical/Census 2021/Boundary"
+      ],
+      "created": 1779441216000,
+      "culture": "",
+      "extent": [
+        [
+          -8.411711,
+          49.873673
+        ],
+        [
+          1.869586,
+          60.887
+        ]
+      ],
+      "id": "2a9066801de24e919fa4071792d2f8cc",
+      "licenseInfo": "<p>This dataset is licenced under <a target='_blank' href='https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/' rel='nofollow ugc noopener noreferrer'>Open Government Licence 3.0</a></p>",
+      "modified": 1796805524000,
+      "organisationId": "6BsumkdKnml1ntNV",
+      "publisherItemPage": "https://www.arcgis.com/home/item.html?id=2a9066801de24e919fa4071792d2f8cc",
+      "snippet": "2021 Output Area (Boundary), published on 22/05/2026",
+      "spatialReference": "27700",
+      "tags": [
+        "2021",
+        "Boundary",
+        "Census",
+        "OA"
+      ],
+      "title": "2021 Output Area (Boundary)",
+      "type": "Feature Service",
+      "url": "https://services-eu1.arcgis.com/6BsumkdKnml1ntNV/arcgis/rest/services/2021_OA_Boundary/FeatureServer"
+    },
+    {
+      "access": "public",
+      "accessInformation": "Office for National Statistics",
+      "categories": [
+        "/Categories/Statistical/Census 2021/Centroid"
+      ],
+      "created": 1779446038000,
+      "culture": "",
+      "extent": [
+        [
+          -8.411711,
+          49.873673
+        ],
+        [
+          1.869586,
+          60.887
+        ]
+      ],
+      "id": "c66f0f0126174450b931cb179c4dfc17",
+      "licenseInfo": "<p>This dataset is licenced under <a target='_blank' href='https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/' rel='nofollow ugc noopener noreferrer'>Open Government Licence 3.0</a></p>",
+      "modified": 1796805524000,
+      "organisationId": "6BsumkdKnml1ntNV",
+      "publisherItemPage": "https://www.arcgis.com/home/item.html?id=c66f0f0126174450b931cb179c4dfc17",
+      "snippet": "2021 Output Area (Population Weighted Centroid), published on 22/05/2026",
+      "spatialReference": "27700",
+      "tags": [
+        "2021",
+        "Census",
+        "Centroid",
+        "OA"
+      ],
+      "title": "2021 Output Area (Population Weighted Centroid)",
+      "type": "Feature Service",
+      "url": "https://services-eu1.arcgis.com/6BsumkdKnml1ntNV/arcgis/rest/services/2021_OA_Population_Weighted_Centroid/FeatureServer"
     }
   ],
   "schema": "okf-plus-source-snapshot.v1"
