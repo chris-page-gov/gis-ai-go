@@ -287,6 +287,11 @@ def map_record(family,item,source):
         row['qb:structure']={'@id':row['@id']+'/structure','@type':'qb:DataStructureDefinition','qb:component':[{'@type':'qb:ComponentSpecification','qb:dimension':{'@id':row['@id']+'/dimension/'+quote(d['conceptref'],safe=''),'@type':'qb:DimensionProperty','rdfs:label':d['conceptref'],'qb:codeList':ref('https://www.nomisweb.co.uk/api/v01/codelist/'+d['codelist']+'/def.sdmx.json')} } for d in dims if 'conceptref' in d and 'codelist' in d]}
     elif family=='ons-geography-items':
         url='https://geoportal.statistics.gov.uk/items/'+nid
+        if 'publisherItemPage' in item:
+            expected='https://www.arcgis.com/home/item.html?id='+nid
+            if not re.fullmatch(r'[0-9a-f]{32}',nid) or item['publisherItemPage']!=expected:
+                raise ValueError('Publisher item page must identify the exact ArcGIS item')
+            url=expected
         row=record(family,nid,title,description,url,source,details=item)
         row['tags']=item.get('tags',[])+[item['type']]
         row['update']['releaseCatalogue']=['https://geoportal.statistics.gov.uk/']

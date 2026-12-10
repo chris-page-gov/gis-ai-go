@@ -271,7 +271,7 @@ uv run --locked --cache-dir .uv-cache python scripts/okf_plus/freeze_locators.py
 uv run --locked --cache-dir .uv-cache python scripts/okf_plus/import_sources.py
 ```
 
-No schedule or background refresh is created by these commands.
+The 10 December 2026 geography supplement adds four exact Warwickshire source items. Two organisation-filtered ArcGIS searches returned two requested items each. Each record retains its native ID, item-specific rights and response pointer. The 6,719-item October traversal remains in the snapshot’s baseline. The combined 6,723 items have no current catalogue-wide denominator.
 
 ## Additional atomic OS evidence and broader metadata capture
 
